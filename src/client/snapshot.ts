@@ -29,6 +29,10 @@ import {
   decodeExecutionPullRequests,
   type ExecutionPullRequestFact,
 } from "../pull-requests.js";
+import {
+  decodeExecutionSessionStarter,
+  type ExecutionSessionStarter,
+} from "../started-by.js";
 
 export interface ExecutionSessionSnapshotTurn extends ExecutionTurn {
   fileChanges: ExecutionTurnFileChange[];
@@ -99,6 +103,13 @@ export interface ExecutionSessionSnapshot {
    * it is settled. Absent: not settled, or a host that doesn't say.
    */
   settled?: true;
+  /**
+   * The session that started it, on the same host (MAR-5848,
+   * `sessions.startedBy.v1`), in the host's own word. Absent: nobody's
+   * session started it, a host that doesn't say, or one this build can't
+   * read, which `warnings` names.
+   */
+  startedBy?: ExecutionSessionStarter;
 }
 
 /**
@@ -247,6 +258,7 @@ export function decodeExecutionSessionSnapshot(
           : { ok: false },
       ),
       ...(raw.settled === true ? { settled: true as const } : {}),
+      ...startedByOf(field),
     },
     ...(warnings.length > 0 ? { warnings } : {}),
   };
@@ -346,4 +358,26 @@ function isNonEmptyString(value: unknown): value is string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * A snapshot's or a list entry's `startedBy` (MAR-5848): absent, or null,
+ * stays absent; one this build can't read is left out and named.
+ */
+export function startedByOf(
+  field: <T>(
+    key: string,
+    fallback: T,
+    read: (value: unknown) => { ok: true; value: T } | { ok: false },
+  ) => T,
+): { startedBy?: ExecutionSessionStarter } {
+  const startedBy = field<ExecutionSessionStarter | undefined>(
+    "startedBy",
+    undefined,
+    (value) =>
+      value === null
+        ? { ok: true, value: undefined }
+        : decodeExecutionSessionStarter(value),
+  );
+  return startedBy ? { startedBy } : {};
 }

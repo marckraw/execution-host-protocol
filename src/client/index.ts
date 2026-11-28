@@ -118,6 +118,7 @@ export {
   type ExecutionSessionList,
   type ExecutionSessionListQuery,
   type ExecutionSessionSummary,
+  hostSaysStartedBy,
 } from "./session-list.js";
 export { createSseParser, type SseFrame } from "./sse.js";
 export {

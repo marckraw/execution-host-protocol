@@ -26,7 +26,14 @@ import {
   type ExecutionSessionWorkspace,
 } from "../types.js";
 import type { ExecutionPullRequestFact } from "../pull-requests.js";
-import { nullableString, oneOf, pullRequestsOf } from "./snapshot.js";
+import type { ExecutionSessionStarter } from "../started-by.js";
+import type { ExecutionHostHealth } from "./health.js";
+import {
+  nullableString,
+  oneOf,
+  pullRequestsOf,
+  startedByOf,
+} from "./snapshot.js";
 
 /**
  * Which sessions to list (`GET /v0/execution/sessions`), as agents-daemon
@@ -83,6 +90,8 @@ export interface ExecutionSessionSummary {
    * it is deleted or fully quiescent, settled or not.
    */
   settled?: true;
+  /** As on a snapshot (MAR-5848): the session that started it, in the host's word. */
+  startedBy?: ExecutionSessionStarter;
   createdAt: string | null;
   updatedAt: string | null;
   /** When it was torn down; null for a session that was not. */
@@ -314,8 +323,20 @@ function readSummary(
     ...pullRequestsOf(raw.pullRequests, warnings, `${path}.`),
     roomId: field<string | null>("roomId", null, text),
     ...(raw.settled === true ? { settled: true as const } : {}),
+    ...startedByOf(field),
     createdAt: field<string | null>("createdAt", null, text),
     updatedAt: field<string | null>("updatedAt", null, text),
     deletedAt: field<string | null>("deletedAt", null, text),
   };
+}
+
+/**
+ * Whether the host says who started each session it lists, where a session
+ * did (`sessions.startedBy.v1`, MAR-5848). On one that doesn't, a summary
+ * without `startedBy` says nothing either way.
+ */
+export function hostSaysStartedBy(
+  health: Pick<ExecutionHostHealth, "capabilities">,
+): boolean {
+  return health.capabilities.includes("sessions.startedBy.v1");
 }
