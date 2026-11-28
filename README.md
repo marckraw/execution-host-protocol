@@ -1235,6 +1235,22 @@ installs the native host itself the first time it runs with Chrome on, after
 which Chrome has to reconnect the extension. Absent is unknown; one this build
 can't read is left out and named in `warnings`.
 
+## Who started a session
+
+On a person's own machine a session the host runs may start sessions in the
+person's other projects, and read, message and stop them, through tools the
+host gives it (MAR-5848). A host advertising `sessions.startedBy.v1` says on
+each session one of its sessions started who did:
+`startedBy: { kind: "session", sessionId }` (`ExecutionSessionStarter`), on
+the snapshot and in the list, so a client can show "started by" that session.
+
+- The host writes it from its own record of the session that asked. No start
+  request sets it, and a host reads none off the wire.
+- Absent, on a host advertising it: nobody's session started it. On a host
+  without it, absent says nothing either way (`hostSaysStartedBy`).
+- A `startedBy` this build can't read (another `kind`, say) is left out and
+  named in `warnings`, as any field is; the session is read as ever.
+
 ## A host's MCP servers and skills
 
 Authenticated `GET /v0/host` lists what the host has for a session to use

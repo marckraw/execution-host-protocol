@@ -227,6 +227,16 @@ export const EXECUTION_PROTOCOL_CAPABILITY_IDS = [
    * port only for a provider whose `providers()` entry carries `chrome`.
    */
   "start.browser.chrome.v1",
+  /**
+   * The host says who started a session, where another session did
+   * (MAR-5848): `startedBy` (`ExecutionSessionStarter`) on the session's
+   * snapshot and in the list. Only a host on a person's own machine whose
+   * sessions may start sessions advertises it. It writes the field itself,
+   * from its own record of the session that asked, and reads none off a start
+   * request. A host without it never says: absent is unknown there, and not
+   * started by a session on a host that advertises it.
+   */
+  "sessions.startedBy.v1",
 ] as const;
 export type KnownExecutionProtocolCapability =
   (typeof EXECUTION_PROTOCOL_CAPABILITY_IDS)[number];
